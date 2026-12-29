@@ -7,7 +7,7 @@
 <meta name="description" content="Súbete al carro: te invitamos al baby shower de Naythan Ishmael.">
 <meta name="theme-color" content="#a9d5f0">
 <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css">
+<link rel="stylesheet" href="estilos.css?v=5">
 </head>
 <body>
 
@@ -16,7 +16,7 @@
 
 <!-- VIAJE: cada pantalla es una parada, se pasa de lado -->
 <main id="viaje" inert>
-  <section class="parada inicio" data-pausa="5" aria-label="Bienvenida">
+  <section class="parada inicio" data-pausa="3" aria-label="Bienvenida">
     <div>
       <h1><span id="t-bebe"></span> viene en camino</h1>
       <p class="apellidos" id="t-completo"></p>
@@ -28,11 +28,11 @@
     </div>
   </section>
 
-  <section class="parada" data-pausa="11" aria-label="Nuestro mensaje">
+  <section class="parada" data-pausa="6" aria-label="Nuestro mensaje">
     <p class="flotante" id="mensaje">Con el corazón lleno de alegría, queremos que nos acompañes a celebrar la llegada de nuestro <strong>Baby Naythan.</strong></p>
   </section>
 
-  <section class="parada" data-pausa="8" aria-label="Fecha">
+  <section class="parada" data-pausa="5" aria-label="Fecha">
     <div class="suelta">
       <h2>Aparta la noche</h2>
       <div class="fecha"><span id="f-dia"></span><strong id="f-num"></strong><span id="f-mes"></span></div>
@@ -42,7 +42,15 @@
     </div>
   </section>
 
-  <section class="parada" data-pausa="9" aria-label="Lugar">
+  <section class="parada" data-pausa="5" aria-label="Confirmar asistencia">
+    <form id="confirma" novalidate></form>
+  </section>
+
+  <section class="parada llegada" data-pausa="5" aria-label="Despedida">
+    <div id="llegada"></div>
+  </section>
+
+  <section class="parada" aria-label="Cómo llegar">
     <div class="suelta">
       <svg class="senal" viewBox="0 0 300 150" aria-hidden="true">
         <path d="M143 60h16v90h-16z" fill="#a86f3f"/><path d="M151 60h8v90h-8z" fill="#7d4e2a"/>
@@ -57,14 +65,6 @@
       <p id="l-ind"></p>
       <div class="fila"><a class="boton" id="b-maps" target="_blank" rel="noopener">Google Maps</a><a class="boton claro" id="b-waze" target="_blank" rel="noopener">Waze</a></div>
     </div>
-  </section>
-
-  <section class="parada" data-pausa="7" aria-label="Confirmar asistencia">
-    <form id="confirma" novalidate></form>
-  </section>
-
-  <section class="parada llegada" aria-label="Despedida">
-    <div id="llegada"></div>
   </section>
 </main>
 
@@ -109,9 +109,9 @@
 
 <div id="nota" role="status"></div>
 <audio id="audio" loop preload="none"></audio>
-<script src="config.js"></script>
-<script src="paisaje.js"></script>
-<script src="carro.js"></script>
-<script src="app.js"></script>
+<script src="config.js?v=5"></script>
+<script src="paisaje.js?v=5"></script>
+<script src="carro.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

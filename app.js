@@ -36,7 +36,7 @@ let palabra = 0; const parteTexto = n => { for (const h of [...n.childNodes]) h.
 parteTexto($("mensaje"));
 
 /* ================= VIAJE HORIZONTAL ================= */
-const viaje = $("viaje"), paradas = [...document.querySelectorAll(".parada")], CONFIRMA = 4;
+const viaje = $("viaje"), paradas = [...document.querySelectorAll(".parada")], CONFIRMA = 3;
 const tramo = () => paradas[1].getBoundingClientRect().left - paradas[0].getBoundingClientRect().left || 1;   // de una pantalla a la siguiente (incluye carretera libre)
 const camino = () => Math.max(1500, viaje.clientWidth * 1.5);              // cuánto paisaje pasa en ese trayecto
 let avance = 0;   // cuánto adelantó el carro mientras responden: cada respuesta lo acerca a la fiesta
@@ -80,6 +80,7 @@ const programa = () => {
     if (!r.listo) { if (!avisado) turno = setTimeout(() => { avisado = true; pregunta(); }, 20000); return; }   // aviso final si no responde
     if (CONFIG.whatsapp && !r.enviado) return;
   }
+  if (actual > CONFIRMA && r.listo && !r.va) return;   // quien no puede ir se queda en la despedida
   turno = setTimeout(() => ir(actual + 1, 2500), paradas[actual].dataset.pausa * 1000);
 };
 for (const ev of ["pointerdown", "touchstart", "wheel"]) viaje.addEventListener(ev, () => { tocando = ev !== "wheel"; if (rodando) frena(); clearTimeout(turno); }, { passive: true });

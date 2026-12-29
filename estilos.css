@@ -36,7 +36,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 /* mensaje: flota en el cielo y aparece palabra por palabra */
 .flotante{max-width:660px;text-align:center;text-wrap:balance;color:var(--tinta);font:600 clamp(25px,min(7.400vw,4.300dvh),42px)/1.32 var(--titulo);text-shadow:0 0 14px #fffaf0,0 0 30px #fffaf0;animation:mece 6s ease-in-out infinite alternate}
 .flotante strong{display:block;font-size:1.650em;line-height:1.15;margin-top:.18em}
-.flotante span{display:inline-block;opacity:0;transform:translateY(22px);filter:blur(6px);transition:opacity 1.100s,transform 1.300s cubic-bezier(.2,.7,.3,1),filter 1.100s;transition-delay:calc(var(--n)*.36s)}
+.flotante span{display:inline-block;opacity:0;transform:translateY(22px);filter:blur(6px);transition:opacity 1.100s,transform 1.300s cubic-bezier(.2,.7,.3,1),filter 1.100s;transition-delay:calc(var(--n)*.18s)}
 .flotante.ver span{opacity:1;transform:none;filter:none}
 @keyframes mece{from{transform:translateY(7px)}to{transform:translateY(-9px)}}
 .suelta{width:100%;max-width:560px;display:grid;gap:clamp(6px,1.500dvh,14px);justify-items:center;text-align:center;color:#fffaf0;text-shadow:0 2px 5px #0e2744b0,0 0 18px #0e2744a0}
