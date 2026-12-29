@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baby shower de Naythan</title>
+<meta name="description" content="Súbete al carro: te invitamos al baby shower de Naythan Ishmael.">
+<meta name="theme-color" content="#a9d5f0">
+<link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+
+<!-- PAISAJE: avanza hacia los lados y va anocheciendo -->
+<div id="escena" aria-hidden="true"><canvas id="paisaje"></canvas><div id="carrito"></div></div>
+
+<!-- VIAJE: cada pantalla es una parada, se pasa de lado -->
+<main id="viaje" inert>
+  <section class="parada inicio" data-pausa="5" aria-label="Bienvenida">
+    <div>
+      <h1><span id="t-bebe"></span> viene en camino</h1>
+      <p class="apellidos" id="t-completo"></p>
+      <svg class="globo" viewBox="0 0 200 270" role="img" aria-label="Globo aerostático con un osito pequeño en la canasta">
+        <defs><clipPath id="gl"><path d="M100 6C44 6 12 46 12 92 12 138 62 168 80 194H120C138 168 188 138 188 92 188 46 156 6 100 6Z"/></clipPath></defs>
+        <g clip-path="url(#gl)"><path d="M0 0H200V200H0Z" fill="#fff6e2"/><path d="M100 0C50 20 40 130 84 200H60C0 160-10 40 100 0ZM100 0C150 20 160 130 116 200H140C200 160 210 40 100 0Z" fill="#2f86c6"/><path d="M100 0C82 40 82 140 94 200H106C118 140 118 40 100 0Z" fill="#6fc0ee"/><path d="M0 98Q100 128 200 98V116Q100 146 0 116Z" fill="#f2b632"/><path d="M130 0C190 40 190 150 116 204H200V0Z" fill="#0e2744" opacity=".13"/></g>
+        <path d="M82 194 78 226M118 194 122 226M100 196V212" stroke="#8a5a33" stroke-width="2.500"/><image href="img/osito.png" x="80" y="200" width="40" height="49"/><path d="M72 226H128L123 258Q122 264 116 264H84Q78 264 77 258Z" fill="#b97d45"/><path d="M75 238H125M76 250H124M88 228V263M100 228V263M112 228V263" stroke="#8a5a33" stroke-width="2"/><rect x="69" y="222" width="62" height="8" rx="4" fill="#8a5a33"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="parada" data-pausa="11" aria-label="Nuestro mensaje">
+    <p class="flotante" id="mensaje">Con el corazón lleno de alegría, queremos que nos acompañes a celebrar la llegada de nuestro <strong>Baby Naythan.</strong></p>
+  </section>
+
+  <section class="parada" data-pausa="8" aria-label="Fecha">
+    <div class="suelta">
+      <h2>Aparta la noche</h2>
+      <div class="fecha"><span id="f-dia"></span><strong id="f-num"></strong><span id="f-mes"></span></div>
+      <p class="hora"><b id="f-hora"></b> <em class="ej" id="f-ej">hora de ejemplo</em></p>
+      <div class="cuenta" id="cuenta"></div>
+      <a class="boton claro" id="b-agendar" target="_blank" rel="noopener">Guardar en mi calendario</a>
+    </div>
+  </section>
+
+  <section class="parada" data-pausa="9" aria-label="Lugar">
+    <div class="suelta">
+      <svg class="senal" viewBox="0 0 300 150" aria-hidden="true">
+        <path d="M143 60h16v90h-16z" fill="#a86f3f"/><path d="M151 60h8v90h-8z" fill="#7d4e2a"/>
+        <path d="M18 8h226l46 40-46 40H18Q8 88 8 78V18Q8 8 18 8z" fill="#2a6a9c"/>
+        <path d="M22 16h219l37 32-37 32H22Q16 80 16 74V22Q16 16 22 16z" fill="none" stroke="#fffaf0" stroke-width="3"/>
+        <circle cx="50" cy="48" r="25" fill="#fffaf0"/><image href="img/osito.png" x="32" y="26" width="36" height="44"/>
+        <text x="86" y="56" fill="#fffaf0" font-size="25" font-weight="700">Baby shower</text>
+      </svg>
+      <h2>¿Cómo llegar?</h2>
+      <p class="lugar" id="l-nombre"></p>
+      <p id="l-dir"></p>
+      <p id="l-ind"></p>
+      <div class="fila"><a class="boton" id="b-maps" target="_blank" rel="noopener">Google Maps</a><a class="boton claro" id="b-waze" target="_blank" rel="noopener">Waze</a></div>
+    </div>
+  </section>
+
+  <section class="parada" data-pausa="7" aria-label="Confirmar asistencia">
+    <form id="confirma" novalidate></form>
+  </section>
+
+  <section class="parada llegada" aria-label="Despedida">
+    <div id="llegada"></div>
+  </section>
+</main>
+
+<header id="barra" inert>
+  <button id="b-musica" type="button" aria-label="Música" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/><path class="tacha" d="M3 3l18 18"/></svg></button>
+  <nav id="ruta" aria-label="Paradas"></nav>
+  <button id="b-salir" type="button" aria-label="Salir de la invitación"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</header>
+
+<!-- ENTRADA: abrir la puerta, montarse y arrancar -->
+<div id="entrada" data-fase="afuera">
+  <div class="afuera">
+    <canvas id="portada"></canvas>
+    <p class="aviso">Iniciemos este viaje</p>
+    <button id="puerta" type="button" aria-label="Abrir la puerta del carro"><span id="carro"></span></button>
+    <p class="pista">Toca la manilla para abrir</p>
+  </div>
+  <div class="cabina">
+    <div class="vidrio"><canvas id="frente"></canvas><i class="reflejo"></i></div>
+    <div class="retro"><i></i></div>
+    <p class="pista" id="hud">Enciende el motor</p>
+    <div class="tablero"><span id="tablero"></span>
+      <button id="arrancar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.500 6.500a8 8 0 1 0 11 0"/></svg>Arrancar</button></div>
+  </div>
+</div>
+
+<!-- ADVERTENCIA ANTES DE SALIR -->
+<dialog id="alto" aria-labelledby="alto-t">
+  <img src="img/osito.png" alt="">
+  <h2 id="alto-t">¡Espera! Falta tu respuesta</h2>
+  <p>Todavía no has confirmado tu asistencia. Cuéntanos si vienes y si llevas un regalo de la lista o un detalle personal. Toma menos de un minuto.</p>
+  <button class="boton" id="alto-si" type="button">Confirmar ahora</button>
+  <button class="enlace" id="alto-no" type="button">Salir sin confirmar</button>
+</dialog>
+
+<div id="nota" role="status"></div>
+<audio id="audio" loop preload="none"></audio>
+<script src="config.js"></script>
+<script src="paisaje.js"></script>
+<script src="carro.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
