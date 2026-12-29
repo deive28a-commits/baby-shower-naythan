@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Baby shower de Naythan</title>
-<meta name="description" content="Súbete al carro: te invitamos al baby shower de Naythan Ishmael.">
+<meta name="description" content="Súbete a la limosina: te invitamos al baby shower de Naythan Ishmael.">
 <meta name="theme-color" content="#a9d5f0">
 <link rel="icon" href="img/icono.png"><link rel="apple-touch-icon" href="img/icono.png">
 <!-- Portada que sale al compartir el enlace (WhatsApp, Facebook...) -->
@@ -13,14 +13,14 @@
 <meta property="og:url" content="https://deive28a-commits.github.io/baby-shower-naythan/">
 <meta property="og:title" content="🚗🧸 Baby Shower de Naythan Ishmael 💙">
 <meta property="og:description" content="🎈 ¡Súbete a este viaje! Sábado 23 de enero, 7:00 p. m. Toca para abrir tu invitación.">
-<meta property="og:image" content="https://deive28a-commits.github.io/baby-shower-naythan/img/portada.jpg?v=1">
+<meta property="og:image" content="https://deive28a-commits.github.io/baby-shower-naythan/img/portada.jpg?v=2">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Un carro azul llega a la fiesta, con un globo y un osito en la canasta">
+<meta property="og:image:alt" content="Una limosina azul llega a la fiesta, con un globo y un osito en la canasta">
 <meta name="twitter:card" content="summary_large_image">
 <link href="https://fonts.googleapis.com/css2?family=Grandstander:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilos.css?v=8">
+<link rel="stylesheet" href="estilos.css?v=9">
 </head>
 <body>
 
@@ -90,20 +90,20 @@
   <button id="b-salir" type="button" aria-label="Salir de la invitación"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
 </header>
 
-<!-- ENTRADA: abrir la puerta, montarse y arrancar -->
+<!-- ENTRADA: el chofer se baja, abre la puerta y arranca -->
 <div id="entrada" data-fase="afuera">
   <div class="afuera">
     <canvas id="portada"></canvas>
     <p class="aviso">Iniciemos este viaje</p>
-    <button id="puerta" type="button" aria-label="Abrir la puerta del carro"><span id="carro"></span></button>
-    <p class="pista">Toca la manilla para abrir</p>
+    <button id="puerta" type="button" aria-label="Tocar la manija para que el chofer abra la puerta"><span id="carro"></span></button>
+    <p class="pista" id="pista" role="status">Toca la manija de la puerta</p>
   </div>
   <div class="cabina">
     <div class="vidrio"><canvas id="frente"></canvas><i class="reflejo"></i></div>
+    <div class="techo"></div>
     <div class="retro"><i></i></div>
     <p class="pista" id="hud">Vamos a conocer a Naythan</p>
-    <div class="tablero"><span id="tablero"></span>
-      <span id="arrancar" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9M6.500 6.500a8 8 0 1 0 11 0"/></svg>Motor</span></div>
+    <div class="tablero"><span id="tablero"></span></div>
   </div>
 </div>
 
@@ -126,9 +126,9 @@
 
 <div id="nota" role="status"></div>
 <audio id="audio" loop preload="none"></audio>
-<script src="config.js?v=8"></script>
-<script src="paisaje.js?v=8"></script>
-<script src="carro.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="config.js?v=9"></script>
+<script src="paisaje.js?v=9"></script>
+<script src="carro.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

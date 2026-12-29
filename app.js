@@ -45,10 +45,10 @@ $("ruta").innerHTML = paradas.map((p, i) => `<button type="button" data-i="${i}"
 const pinta = () => {
   pide = 0;
   const w = viaje.clientWidth, p = viaje.scrollLeft / tramo(), D = camino(), x = p * D + (D - w * .25) * [SUBE, CONFIRMA].reduce((t, n) => t + avance[n] * Math.max(0, 1 - Math.abs(p - n)), 0), piso = parseFloat(getComputedStyle(paradas[0]).paddingBottom) - 4, carro = $("carrito");
-  const via = Paisaje.viaje($("paisaje"), x, p, piso, D * (paradas.length - 1)), largo = carro.offsetWidth, X = x + w / 2, eje = largo * .29;
+  const via = Paisaje.viaje($("paisaje"), x, p, piso, D * (paradas.length - 1)), largo = carro.offsetWidth, X = x + w / 2, eje = largo * .326;
   const pie = q => via.y(q) + via.g(q) * .14, a = pie(X - eje), b = pie(X + eje);
   carro.style.transform = `translate(${w / 2 - largo / 2}px,${(a + b) / 2 - carro.offsetHeight * .975}px) rotate(${Math.atan2(b - a, eje * 2)}rad)`;
-  carro.style.setProperty("--giro", x / (largo * .0588) + "rad"); carro.style.setProperty("--luz", limita((p - 1.7) / 1.2));
+  carro.style.setProperty("--giro", x / (largo * .0481) + "rad"); carro.style.setProperty("--luz", limita((p - 1.7) / 1.2));
   const i = Math.round(p);
   if (i !== actual || !$("ruta").querySelector("[aria-current]")) {
     actual = i; $("ruta").querySelectorAll("button").forEach((b, n) => n === i ? b.setAttribute("aria-current", "step") : b.removeAttribute("aria-current"));
@@ -120,24 +120,29 @@ const entrada = $("entrada"), fase = v => entrada.dataset.fase = v;
 const fondos = new ResizeObserver(() => { if (!dentro) { Paisaje.portada($("portada")); Paisaje.cabina($("frente"), recorrido); } });
 let recorrido = 0;
 document.querySelector(".cabina").inert = true; fondos.observe(entrada);
+const dice = t => $("pista").textContent = t;
 $("puerta").onclick = async () => {
   if (entrada.dataset.fase !== "afuera") return;
   toca();   // la música empieza con este toque: los celulares no la dejan sonar sola
-  fase("abierta"); await espera(quieto ? 200 : 1350); fase("adentro");
-  await espera(quieto ? 50 : 1000); arranca();
+  if (quieto) { fase("abierta"); await espera(400); }
+  else {
+    dice("Tu chofer ya viene a abrirte"); fase("baja"); await espera(950);      // el chofer se baja
+    fase("camina"); await espera(1700);                                          // camina hasta la puerta del invitado
+    fase("toma"); await espera(350);                                             // toma la manija
+    dice("¡Bienvenidos a bordo!"); fase("abierta"); await espera(1900);          // abre y los invita a subir
+  }
+  fase("adentro"); await espera(quieto ? 50 : 1000); arranca();
 };
-// Barrido de agujas, luego acelera con cambios de marcha por una carretera con curvas
+// El chofer acelera por una carretera con curvas
 const conducir = () => new Promise(fin => {
   let t0, antes; const cuadro = t => {
-    t0 ??= t; const s = (t - t0) / 1000, dt = Math.min(.05, (t - (antes ?? t)) / 1000); antes = t;
-    if (s < 1.1) { const k = Math.sin(s / 1.1 * Math.PI); Carro.rpm(Math.max(k * 8, s > .8 ? .9 : 0)); Carro.vel(k * 200); }
-    else { const d = s - 1.1, v = 96 * (1 - Math.exp(-d / 1.7)), m = v < 28 ? 1 : v < 58 ? 2 : 3, [de, a] = [[0, 28], [28, 58], [58, 110]][m - 1];
-      Carro.vel(v); Carro.rpm(1.2 + 4.3 * (v - de) / (a - de)); $("marcha").textContent = "D" + m; recorrido += v * 1.5 * dt;
-      const giro = Paisaje.cabina($("frente"), recorrido); $("timon").style.transform = `rotate(${giro * 20 * limita(d)}deg)`; }
-    s < 5.6 ? requestAnimationFrame(cuadro) : fin();
+    t0 ??= t; const d = (t - t0) / 1000, dt = Math.min(.05, (t - (antes ?? t)) / 1000), v = 80 * (1 - Math.exp(-d / 1.3)); antes = t;
+    Carro.vel(v); recorrido += v * 1.7 * dt;
+    const giro = Paisaje.cabina($("frente"), recorrido); $("timon").style.transform = `rotate(${giro * 20 * limita(d)}deg)`;
+    d < 4.6 ? requestAnimationFrame(cuadro) : fin();
   }; requestAnimationFrame(cuadro);
 });
-// Apenas la persona se monta, el carro arranca solo
+// Apenas la persona se monta, la limosina arranca sola
 async function arranca() {
   fase("marcha"); if (!callada && audio.paused) toca(); pinta();
   await (quieto ? espera(300) : conducir());
