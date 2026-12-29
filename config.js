@@ -13,11 +13,11 @@ const CONFIG = {
   horaTexto: "7:00 p. m.",
   horaEsEjemplo: false,
 
-  lugar: "Universidad Adventista (UNAC)",          // ej: "Salón social Los Tronquitos"
-  direccion: "Sector Los Tronquitos, Medellín",      // ej: "Carrera 84 # 33AA-1, Medellín"
+  lugar: "Aula múltiple del Colegio Icolven",
+  direccion: "Medellín",      // se puede agregar la dirección exacta
   indicaciones: "",   // ej: "Hay parqueadero" o el código de vestimenta
 
-  mapa: "Corporación Universitaria Adventista UNAC, Medellín",   // lo que buscan Google Maps y Waze
+  mapa: "Colegio ICOLVEN, Medellín",   // lo que buscan Google Maps y Waze
 
   whatsapp: "573155913446",       // número que recibe las confirmaciones, ej: "573001234567"
   fechaLimite: "",    // ej: "15 de enero"
