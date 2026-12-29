@@ -25,7 +25,7 @@ const CONFIG = {
   musica: "musica.mp3",   // "Pastel Party Vibes": guardar el archivo en esta carpeta con ese nombre. Si no está, no hay música
 
   // Dirección de la base de datos de regalos (Google). Vacío = no se guarda ni se bloquea nada
-  base: "",
+  base: "https://script.google.com/macros/s/AKfycbzRxM5CcSkbY2jcFIjxgi6Mx_Dw6nL2vXS9AvKrJxuMU5x6__zaIBo1cPV-jTF61hf-/exec",
 
   // Lista de regalos. Para marcar uno que ya escogieron: { nombre: "Cobija", tomado: true }
   listaEsEjemplo: false,
