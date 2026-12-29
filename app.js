@@ -122,8 +122,9 @@ let recorrido = 0;
 document.querySelector(".cabina").inert = true; fondos.observe(entrada);
 $("puerta").onclick = async () => {
   if (entrada.dataset.fase !== "afuera") return;
+  toca();   // la música empieza con este toque: los celulares no la dejan sonar sola
   fase("abierta"); await espera(quieto ? 200 : 1350); fase("adentro");
-  document.querySelector(".cabina").inert = false; await espera(quieto ? 50 : 1100); $("arrancar").focus({ preventScroll: true });
+  await espera(quieto ? 50 : 1000); arranca();
 };
 // Barrido de agujas, luego acelera con cambios de marcha por una carretera con curvas
 const conducir = () => new Promise(fin => {
@@ -136,14 +137,14 @@ const conducir = () => new Promise(fin => {
     s < 5.6 ? requestAnimationFrame(cuadro) : fin();
   }; requestAnimationFrame(cuadro);
 });
-$("arrancar").onclick = async () => {
-  if (entrada.dataset.fase !== "adentro") return;
-  fase("marcha"); $("hud").textContent = "Vamos a conocer a Naythan"; if (!callada) toca(); pinta();
+// Apenas la persona se monta, el carro arranca solo
+async function arranca() {
+  fase("marcha"); if (!callada && audio.paused) toca(); pinta();
   await (quieto ? espera(300) : conducir());
   entrada.classList.add("fin"); entrada.inert = true; dentro = true;
   for (const id of ["viaje", "barra"]) $(id).inert = false;
   pinta(); trampa();
-};
+}
 
 /* ================= CONFIRMACIÓN ================= */
 const r = { paso: "nombre", nombre: "", va: null, adultos: 1, ninos: 0, tipo: "", lista: [], detalle: "", mensaje: "", listo: false, enviado: false };
