@@ -31,9 +31,9 @@ const CONFIG = {
   listaEsEjemplo: false,
   regalos: [
     { nombre: "Ungüento Almipro" },
-    { nombre: "Pañales etapa 2" },
-    { nombre: "Pañales etapa 3" },
-    { nombre: "Pañales etapa 4" },
+    { nombre: "Pañales Winny etapa 2" },
+    { nombre: "Pañales Winny etapa 3" },
+    { nombre: "Pañales Winny etapa 4" },
     { nombre: "Talco para bebé" },
     { nombre: "Pañitos Farmatodo 100% agua" },
     { nombre: "Toalla de baño para bebé" },
