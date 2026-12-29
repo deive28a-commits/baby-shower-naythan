@@ -173,6 +173,8 @@ dl{margin:0;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:6px 
 #panel{position:absolute;left:50%;top:0;height:100%;aspect-ratio:1200/420;translate:-50% 0;overflow:visible}
 #panel text{font-family:Quicksand,sans-serif;font-weight:700;fill:#dcebf5;text-anchor:middle}#panel text[text-anchor=start]{text-anchor:start}
 #timon{transform-origin:470px 24px}.led{opacity:.45;transition:opacity .5s}[data-fase=marcha] .led{opacity:1}
+.brillitos path{transform-box:fill-box;transform-origin:center;animation:destella 1.800s ease-in-out infinite alternate}.brillitos path:nth-child(2){animation-delay:-.7s}.brillitos path:nth-child(3){animation-delay:-1.200s}
+@keyframes destella{from{opacity:.1;transform:scale(.4)}to{opacity:1;transform:scale(1.150)}}
 #hud{position:absolute;left:50%;translate:-50% 0;top:calc(7.500dvh - 21px);background:#0c1722d9;box-shadow:0 0 0 1.500px #5cc8ff80;border-radius:99px;padding:7px 18px;white-space:nowrap;margin:0}
 
 /* ---------- radio del carro ---------- */
