@@ -36,15 +36,15 @@ let palabra = 0; const parteTexto = n => { for (const h of [...n.childNodes]) h.
 parteTexto($("mensaje"));
 
 /* ================= VIAJE HORIZONTAL ================= */
-const viaje = $("viaje"), paradas = [...document.querySelectorAll(".parada")], CONFIRMA = 3;
+const viaje = $("viaje"), paradas = [...document.querySelectorAll(".parada")], SUBE = 3, LUGAR = 4, CONFIRMA = 5;
 const tramo = () => paradas[1].getBoundingClientRect().left - paradas[0].getBoundingClientRect().left || 1;   // de una pantalla a la siguiente (incluye carretera libre)
 const camino = () => Math.max(1500, viaje.clientWidth * 1.5);              // cuánto paisaje pasa en ese trayecto
-let avance = 0;   // cuánto adelantó el carro mientras responden: cada respuesta lo acerca a la fiesta
+const avance = { [SUBE]: 0, [CONFIRMA]: 0 };   // cuánto adelantó el carro mientras responden: cada respuesta lo acerca a la fiesta
 let actual = 0, dentro = false, pide = 0, para;
 $("ruta").innerHTML = paradas.map((p, i) => `<button type="button" data-i="${i}" aria-label="${p.getAttribute("aria-label")}"></button>`).join("");
 const pinta = () => {
   pide = 0;
-  const w = viaje.clientWidth, p = viaje.scrollLeft / tramo(), D = camino(), x = p * D + avance * (D - w * .25) * Math.max(0, 1 - Math.abs(p - CONFIRMA)), piso = parseFloat(getComputedStyle(paradas[0]).paddingBottom) - 4, carro = $("carrito");
+  const w = viaje.clientWidth, p = viaje.scrollLeft / tramo(), D = camino(), x = p * D + (D - w * .25) * [SUBE, CONFIRMA].reduce((t, n) => t + avance[n] * Math.max(0, 1 - Math.abs(p - n)), 0), piso = parseFloat(getComputedStyle(paradas[0]).paddingBottom) - 4, carro = $("carrito");
   const via = Paisaje.viaje($("paisaje"), x, p, piso, D * (paradas.length - 1)), largo = carro.offsetWidth, X = x + w / 2, eje = largo * .29;
   const pie = q => via.y(q) + via.g(q) * .14, a = pie(X - eje), b = pie(X + eje);
   carro.style.transform = `translate(${w / 2 - largo / 2}px,${(a + b) / 2 - carro.offsetHeight * .975}px) rotate(${Math.atan2(b - a, eje * 2)}rad)`;
@@ -58,7 +58,7 @@ const pinta = () => {
   para = setTimeout(() => { paradas.forEach((s, n) => s.inert = n !== actual); programa(); }, 160);
 };
 // El carro maneja solo: se detiene en cada parada (data-pausa, en segundos) y sigue.
-// En "Confirmar" espera la respuesta. Con el dedo puesto se queda quieto; al soltar, la pausa empieza de nuevo.
+// En "¿Te subes?" y en "Confirmar" espera la respuesta. Con el dedo puesto se queda quieto; al soltar, la pausa empieza de nuevo.
 let turno, rodando = 0, tocando = false, llego = false, avisado = false;
 const frena = () => { cancelAnimationFrame(rodando); rodando = 0; viaje.style.scrollSnapType = ""; };
 const ir = (i, ms = 1100) => {
@@ -75,12 +75,12 @@ const ir = (i, ms = 1100) => {
 const programa = () => {
   clearTimeout(turno);
   if (!dentro || rodando || tocando || document.hidden || $("alto").open || actual === paradas.length - 1) return;
+  if (actual === SUBE) { if (paradaDe(r.paso) === SUBE) turno = setTimeout(() => nota(r.paso === "nombre" ? "Escribe tu nombre y toca «Sí, me subo»" : "Escoge tu regalo para seguir el viaje"), 20000); return; }
   if (actual === CONFIRMA) {
     llego = true;
     if (!r.listo) { if (!avisado) turno = setTimeout(() => { avisado = true; pregunta(); }, 20000); return; }   // aviso final si no responde
     if (CONFIG.whatsapp && !r.enviado) return;
   }
-  if (actual > CONFIRMA && r.listo && !r.va) return;   // quien no puede ir se queda en la despedida
   turno = setTimeout(() => ir(actual + 1, 2500), paradas[actual].dataset.pausa * 1000);
 };
 for (const ev of ["pointerdown", "touchstart", "wheel"]) viaje.addEventListener(ev, () => { tocando = ev !== "wheel"; if (rodando) frena(); clearTimeout(turno); }, { passive: true });
@@ -154,6 +154,9 @@ const dib = {
   lista: `<svg viewBox="0 0 34 34"><rect x="5" y="2" width="24" height="30" rx="4" fill="#2a6a9c"/><path d="M10 11h2m4 0h9M10 18h2m4 0h9M10 25h2m4 0h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
   detalle: `<svg viewBox="0 0 34 34"><rect x="3" y="13" width="28" height="19" rx="3" fill="#f2b632"/><path d="M17 13v19M3 20h28" stroke="#8a5a33" stroke-width="4"/><path d="M17 12C5-2-1 12 17 12 35 12 29-2 17 12z" fill="#8a5a33"/></svg>`
 };
+// Nombre y regalo se responden en "¿Te subes?"; pasajeros, nota y envío, en "Confirmar asistencia".
+const paradaDe = p => ["nombre", "regalo", "lista", "detalle"].includes(p) ? SUBE : CONFIRMA;
+const forma = () => $(paradaDe(r.paso) === SUBE ? "sube" : "confirma");
 // La base de datos solo devuelve qué regalos ya no están disponibles, nunca quién los da.
 const limpio = t => t.replace(/\u00AD/g, ""), yo = Math.random().toString(36).slice(2) + Date.now().toString(36);
 let ocupados = new Set(), espero = false;
@@ -161,15 +164,17 @@ const ocupado = n => ocupados.has(limpio(n));
 const consulta = async () => {
   if (!CONFIG.base) return;
   try { ocupados = new Set((await (await fetch(`${CONFIG.base}?id=${yo}`, { signal: AbortSignal.timeout(7000) })).json()).ocupados); } catch { return; }
-  if (r.paso === "lista" && !espero) { const quieta = forma.querySelector(".lista").scrollTop; guarda(); r.lista = r.lista.filter(n => !ocupado(n)); dibuja(); forma.querySelector(".lista").scrollTop = quieta; }
+  if (espero) return;
+  if (r.paso === "lista") { const quieta = forma().querySelector(".lista").scrollTop; guarda(); r.lista = r.lista.filter(n => !ocupado(n)); dibuja(); forma().querySelector(".lista").scrollTop = quieta; }
+  else if (r.tipo === "lista" && !r.listo && paradaDe(r.paso) === CONFIRMA) { const q = r.lista.filter(ocupado); if (q.length) { guarda(); sinCupo(q); } }   // se lo llevaron antes de confirmar
 };
-const sinCupo = quitados => { r.lista = r.lista.filter(n => !quitados.includes(n)); r.listo = r.enviado = false; r.paso = "lista"; dibuja(); forma.querySelector(".error").textContent = `${limpio(quitados.join(", "))}: ya no está disponible. Escoge otro regalo.`; };
+const sinCupo = quitados => { r.lista = r.lista.filter(n => !quitados.includes(n)); r.listo = r.enviado = false; r.paso = "lista"; dibuja(); forma().querySelector(".error").textContent = `${limpio(quitados.join(", "))}: ya no está disponible. Escoge otro regalo.`; if (actual !== SUBE) ir(SUBE); };
 const registra = async (intento = 0) => {
   if (!CONFIG.base) return;
   const datos = { id: yo, nombre: r.nombre, va: r.va, adultos: r.va ? r.adultos : 0, ninos: r.va ? r.ninos : 0, tipo: r.tipo, regalos: r.tipo === "lista" ? r.lista.map(limpio) : [], detalle: r.tipo === "detalle" ? r.detalle : "", nota: r.mensaje };
   try {
     const d = await (await fetch(CONFIG.base, { method: "POST", body: JSON.stringify(datos), keepalive: true })).json();
-    if (d.ocupados?.length) { d.ocupados.forEach(n => ocupados.add(n)); const q = r.lista.filter(ocupado); if (q.length && r.paso === "hecho") { sinCupo(q); trampa(); if (actual !== CONFIRMA) ir(CONFIRMA); } }
+    if (d.ocupados?.length) { d.ocupados.forEach(n => ocupados.add(n)); const q = r.lista.filter(ocupado); if (q.length && r.paso === "hecho") { sinCupo(q); trampa(); } }
   } catch { if (intento < 3) setTimeout(() => registra(intento + 1), 3000 * (intento + 1)); }
 };
 const letrero = (campo, v, d, lado, t, sub = "") => `<button type="button" class="letrero ${lado}" data-${campo}="${v}" aria-pressed="${String(r[campo]) === v}">${dib[d]}<span>${t}${sub && `<small>${sub}</small>`}</span></button>`;
@@ -179,72 +184,84 @@ const regaloTxt = () => r.tipo === "lista" ? r.lista.join(", ").replace(/\u00AD/
 const personas = () => `${r.adultos} ${r.adultos === 1 ? "adulto" : "adultos"}${r.ninos ? ` y ${r.ninos} ${r.ninos === 1 ? "niño" : "niños"}` : ""}`;
 const resumen = () => `<dl><dt>${r.va ? "Pasajero" : "Nombre"}</dt><dd>${esc(r.nombre)}</dd><dt>Viaja</dt><dd>${r.va ? `Sí, ${personas()}` : "Esta vez no"}</dd><dt>Equipaje</dt><dd>${esc(regaloTxt())}</dd>${r.mensaje ? `<dt>Nota</dt><dd>${esc(r.mensaje)}</dd>` : ""}</dl>`;
 const pase = () => `<div class="pase"><p class="pase-t">${r.va ? "Pase de viaje" : "Tu respuesta"}<span>${esc($("f-dia").textContent)} ${esc($("f-num").textContent)} ${esc($("f-mes").textContent)}</span></p>${resumen()}</div>`;
-const orden = () => ["nombre", ...(r.va === false ? [] : ["personas"]), "regalo", ...(r.tipo === "no" ? [] : [r.tipo || "lista"]), "mensaje"];
+const orden = () => r.va === false ? ["nombre", "regalo", ...(r.tipo === "no" ? [] : [r.tipo || "lista"]), "mensaje"] : ["nombre", r.tipo === "detalle" ? "detalle" : "lista", "personas", "mensaje"];
 const atras = () => `<button type="button" class="enlace" data-atras>Atrás</button>`, error = `<p class="error" role="alert"></p>`;
 const pie = (sig = "Seguir") => `${error}<div class="pie">${atras()}<button class="boton">${sig}</button></div>`;
+const cambia = (t, txt) => `<button type="button" class="enlace" data-tipo="${t}">${txt}</button>`;
 const maleta = n => n ? `Cerrar la maleta (${n})` : "Cerrar la maleta";
 const vistas = {
   nombre: () => `<h2 tabindex="-1">¿Te subes a este viaje?</h2>${CONFIG.fechaLimite ? `<p>Confirma antes del ${esc(CONFIG.fechaLimite)}</p>` : ""}<label class="placa" for="c-nombre"><input type="text" id="c-nombre" aria-label="Tu nombre" placeholder="Tu nombre" autocomplete="name" maxlength="80" value="${esc(r.nombre)}"><small>MEDELLÍN</small></label>${error}<div class="poste">${letrero("va", "true", "si", "", "Sí, me subo")}${letrero("va", "false", "no", "izq", "Esta vez no puedo ir")}</div>`,
-  personas: () => `<h2 tabindex="-1">¿Cuántos pasajeros van?</h2><p>Cuéntate a ti también.</p><div class="asientos" aria-hidden="true">${asientos()}</div>${[["adultos", "Adultos"], ["ninos", "Niños"]].map(([k, t]) => `<div class="contador">${t}<span><button type="button" data-mas="${k}" data-n="-1" aria-label="Quitar ${t.toLowerCase()}">−</button><output>${r[k]}</output><button type="button" data-mas="${k}" data-n="1" aria-label="Agregar ${t.toLowerCase()}">+</button></span></div>`).join("")}${pie()}`,
-  regalo: () => `<h2 tabindex="-1">${r.va ? "¿Qué llevas en la maleta?" : "¿Quieres enviarle algo a Naythan?"}</h2><div class="poste">${letrero("tipo", "lista", "lista", "", "Un regalo de la lista", "Escoges de lo que nos hace falta")}${letrero("tipo", "detalle", "detalle", "izq", "Un detalle personal", "Nos cuentas cuál es")}${r.va ? "" : letrero("tipo", "no", "no", "", "Por ahora no")}</div><div class="pie">${atras()}</div>`,
-  lista: () => `<h2 tabindex="-1">Empaca tu regalo</h2><p>Toca una o varias etiquetas. ${CONFIG.listaEsEjemplo ? `<em class="ej">lista de ejemplo</em>` : ""}</p><div class="lista">${CONFIG.regalos.map((g, i) => g.tomado || ocupado(g.nombre) ? `<label class="no"><input type="checkbox" disabled><span>${esc(g.nombre)}<small>No disponible</small></span></label>` : `<label><input type="checkbox" id="g${i}" value="${esc(g.nombre)}" ${r.lista.includes(g.nombre) ? "checked" : ""}><span>${esc(g.nombre)}</span></label>`).join("")}</div>${pie(maleta(r.lista.length))}`,
-  detalle: () => `<h2 tabindex="-1">Empaca tu detalle</h2><label class="campo" for="c-detalle">¿Qué te gustaría llevar?<input type="text" id="c-detalle" maxlength="140" placeholder="Ej.: un cuento para dormir" value="${esc(r.detalle)}"></label>${pie(maleta(0))}`,
+  personas: () => `<h2 tabindex="-1">Confirma tu asistencia</h2><p>¿Cuántos van? Cuéntate a ti también.</p><div class="asientos" aria-hidden="true">${asientos()}</div>${[["adultos", "Adultos"], ["ninos", "Niños"]].map(([k, t]) => `<div class="contador">${t}<span><button type="button" data-mas="${k}" data-n="-1" aria-label="Quitar ${t.toLowerCase()}">−</button><output>${r[k]}</output><button type="button" data-mas="${k}" data-n="1" aria-label="Agregar ${t.toLowerCase()}">+</button></span></div>`).join("")}${pie()}`,
+  regalo: () => `<h2 tabindex="-1">¿Quieres enviarle algo a Naythan?</h2><div class="poste">${letrero("tipo", "lista", "lista", "", "Un regalo de la lista", "Escoges de lo que nos hace falta")}${letrero("tipo", "detalle", "detalle", "izq", "Un detalle personal", "Nos cuentas cuál es")}${letrero("tipo", "no", "no", "", "Por ahora no")}</div><div class="pie">${atras()}</div>`,
+  lista: () => `<h2 tabindex="-1">Empaca tu regalo</h2><p>Toca una o varias etiquetas. ${CONFIG.listaEsEjemplo ? `<em class="ej">lista de ejemplo</em>` : ""}</p><div class="lista">${CONFIG.regalos.map((g, i) => g.tomado || ocupado(g.nombre) ? `<label class="no"><input type="checkbox" disabled><span>${esc(g.nombre)}<small>No disponible</small></span></label>` : `<label><input type="checkbox" id="g${i}" value="${esc(g.nombre)}" ${r.lista.includes(g.nombre) ? "checked" : ""}><span>${esc(g.nombre)}</span></label>`).join("")}</div>${pie(maleta(r.lista.length))}${r.va ? cambia("detalle", "Prefiero llevar un detalle personal") : ""}`,
+  detalle: () => `<h2 tabindex="-1">Empaca tu detalle</h2><label class="campo" for="c-detalle">¿Qué te gustaría llevar?<input type="text" id="c-detalle" maxlength="140" placeholder="Ej.: un cuento para dormir" value="${esc(r.detalle)}"></label>${pie(maleta(0))}${r.va ? cambia("lista", "Escoger de la lista de regalos") : ""}`,
   mensaje: () => `<h2 tabindex="-1">Revisa tu ruta</h2><div class="recorrido">${resumen()}</div><label class="campo" for="c-mensaje">Una nota para Naythan (opcional)<textarea id="c-mensaje" maxlength="300">${esc(r.mensaje)}</textarea></label>${pie(CONFIG.whatsapp ? "Confirmar por WhatsApp" : "Confirmar")}`,
   hecho: () => `<h2 tabindex="-1">${CONFIG.whatsapp ? "¡Ya casi está!" : r.va ? "¡Listo, tienes puesto!" : "Gracias por avisarnos"}</h2>${CONFIG.whatsapp ? "<p>Solo falta tocar <b>Enviar</b> en el chat de WhatsApp.</p>" : ""}${pase()}${CONFIG.whatsapp ? `<a class="boton claro" data-wa target="_blank" rel="noopener" href="${esc(enlaceWa())}">Abrir WhatsApp otra vez</a>` : `<p><em class="ej">Muestra: esta respuesta todavía no se envía</em></p>`}<button type="button" class="enlace" data-cambiar>Cambiar mi respuesta</button>`
 };
 const enlaceWa = () => `https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(`Hola, soy ${r.nombre}. ${r.va ? `Confirmo mi asistencia al baby shower de ${CONFIG.bebe} (${personas()}).` : `No podré ir al baby shower de ${CONFIG.bebe}.`} Regalo: ${regaloTxt()}.${r.mensaje ? ` Mensaje: ${r.mensaje}` : ""}`)}`;
-const forma = $("confirma");
+// Lo que se ve en la parada que no se está respondiendo
+const aBordo = () => `<h2>${r.va ? "¡Ya estás a bordo!" : "Gracias por contarnos"}</h2><p>${r.va ? "Llevas" : "Envías"}: ${esc(regaloTxt())}</p><button type="button" class="boton" data-ir="${r.va ? LUGAR : CONFIRMA}">Seguir el viaje</button><button type="button" class="enlace" data-cambiar>Cambiar mi respuesta</button>`;
+const falta = () => `<h2>Falta tu nombre y tu regalo</h2><p>Con eso confirmas tu asistencia aquí.</p><button type="button" class="boton" data-ir="${SUBE}">Responder</button>`;
 const letraPlaca = () => { const c = $("c-nombre"); if (c) c.style.fontSize = Math.max(15, Math.min(27, 410 / (c.value.length || 1))) + "px"; };   // un nombre largo se achica para caber
 let vista = "";
 const rueda = hasta => {   // el carro avanza con cada respuesta
-  const de = avance; let t0; if (quieto || de === hasta) { avance = hasta; pinta(); return; }
-  const id = rueda.id = {}, cuadro = t => { t0 ??= t; const k = Math.min(1, (t - t0) / 1300); avance = de + (hasta - de) * k * k * (3 - 2 * k); pinta(); if (k < 1 && rueda.id === id) requestAnimationFrame(cuadro); };
+  const de = { ...avance }, pon = k => { for (const n in hasta) avance[n] = de[n] + (hasta[n] - de[n]) * k; pinta(); }; let t0; if (quieto) { pon(1); return; }
+  const id = rueda.id = {}, cuadro = t => { t0 ??= t; const k = Math.min(1, (t - t0) / 1300); pon(k * k * (3 - 2 * k)); if (k < 1 && rueda.id === id) requestAnimationFrame(cuadro); };
   requestAnimationFrame(cuadro);
 };
 const dibuja = () => {
-  const o = orden(), n = r.paso === "hecho" ? o.length : o.indexOf(r.paso), nueva = vista !== r.paso;
-  forma.innerHTML = `<div class="pasos" aria-hidden="true">${o.map((_, i) => `<i class="${i <= n ? "si" : ""}"></i>`).join("")}</div>` + vistas[r.paso]();
-  forma.classList.remove("entra");
-  if (nueva) { forma.offsetWidth; forma.classList.add("entra"); if (vista) { forma.querySelector("h2").focus({ preventScroll: true }); rueda(n / o.length); } vista = r.paso; }
+  const o = orden(), n = r.paso === "hecho" ? o.length : o.indexOf(r.paso), nueva = vista !== r.paso, en = paradaDe(r.paso), forma_ = forma();
+  $(en === SUBE ? "confirma" : "sube").innerHTML = en === SUBE ? falta() : aBordo();
+  forma_.innerHTML = `<div class="pasos" aria-hidden="true">${o.map((_, i) => `<i class="${i <= n ? "si" : ""}"></i>`).join("")}</div>` + vistas[r.paso]();
+  forma_.classList.remove("entra");
+  if (nueva) {
+    forma_.offsetWidth; forma_.classList.add("entra");
+    if (vista) { const suyos = o.filter(q => paradaDe(q) === en), va = r.paso === "hecho" ? 1 : suyos.indexOf(r.paso) / suyos.length; forma_.querySelector("h2").focus({ preventScroll: true }); rueda(en === SUBE ? { [SUBE]: va, [CONFIRMA]: 0 } : { [CONFIRMA]: va }); }
+    vista = r.paso;
+  }
   letraPlaca(); llegada();
 };
 const guarda = () => {
   if ($("c-nombre")) r.nombre = $("c-nombre").value.trim(); if ($("c-detalle")) r.detalle = $("c-detalle").value.trim(); if ($("c-mensaje")) r.mensaje = $("c-mensaje").value.trim();
-  if (r.paso === "lista") r.lista = [...forma.querySelectorAll(".lista input:checked")].map(i => i.value);
+  if (r.paso === "lista") r.lista = [...forma().querySelectorAll(".lista input:checked")].map(i => i.value);
 };
 const falla = () => ({
   nombre: !r.nombre ? "Primero escribe tu nombre en la placa" : r.va === null ? "Toca uno de los letreros" : "", regalo: !r.tipo ? "Escoge una de las opciones" : "",
   lista: !r.lista.length ? "Toca al menos una etiqueta" : "", detalle: !r.detalle ? "Escribe qué te gustaría llevar" : ""
 })[r.paso] || "";
-forma.onclick = e => {
+for (const caja of [$("sube"), $("confirma")]) {
+caja.onclick = e => {
   if (e.target.closest("[data-wa]")) { r.enviado = true; programa(); }
   const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
-  if (d.va) { guarda(); r.va = d.va === "true"; if (r.va && r.tipo === "no") r.tipo = ""; dibuja(); avanza(); }
+  if (d.va) { guarda(); r.va = d.va === "true"; if (r.va && r.tipo !== "detalle") r.tipo = "lista"; dibuja(); avanza(); }   // "Sí, me subo" lleva directo a la lista
+  else if (d.tipo && r.paso !== "regalo") { guarda(); r.tipo = r.paso = d.tipo; dibuja(); }
   else if (d.tipo) { r.tipo = d.tipo; avanza(); }
-  else if (d.mas) { r[d.mas] = Math.max(d.mas === "adultos" ? 1 : 0, Math.min(10, r[d.mas] + +d.n)); b.parentElement.querySelector("output").textContent = r[d.mas]; forma.querySelector(".asientos").innerHTML = asientos(); }
-  else if ("atras" in d) { guarda(); const o = orden(); r.paso = o[o.indexOf(r.paso) - 1]; dibuja(); }
-  else if ("cambiar" in d) { r.listo = r.enviado = false; r.paso = "nombre"; dibuja(); trampa(); }
+  else if (d.ir) ir(+d.ir);
+  else if (d.mas) { r[d.mas] = Math.max(d.mas === "adultos" ? 1 : 0, Math.min(10, r[d.mas] + +d.n)); b.parentElement.querySelector("output").textContent = r[d.mas]; forma().querySelector(".asientos").innerHTML = asientos(); }
+  else if ("atras" in d) { guarda(); const o = orden(); r.paso = o[o.indexOf(r.paso) - 1]; dibuja(); if (paradaDe(r.paso) !== actual) ir(paradaDe(r.paso)); }
+  else if ("cambiar" in d) { r.listo = r.enviado = false; r.paso = "nombre"; dibuja(); trampa(); if (actual !== SUBE) ir(SUBE); }
 };
-forma.oninput = letraPlaca;
-forma.onchange = () => { if (r.paso === "lista") forma.querySelector(".pie .boton").textContent = maleta(forma.querySelectorAll(".lista input:checked").length); };
-forma.onsubmit = e => { e.preventDefault(); avanza(); };
+caja.oninput = letraPlaca;
+caja.onchange = () => { if (r.paso === "lista") caja.querySelector(".pie .boton").textContent = maleta(caja.querySelectorAll(".lista input:checked").length); };
+caja.onsubmit = e => { e.preventDefault(); avanza(); };
+}
 async function avanza() {
   if (espero) return;
-  guarda(); const mal = falla(); if (mal) { forma.querySelector(".error").textContent = mal; if (r.paso === "nombre" && !r.nombre) $("c-nombre").focus(); return; }
+  guarda(); const mal = falla(); if (mal) { forma().querySelector(".error").textContent = mal; if (r.paso === "nombre" && !r.nombre) $("c-nombre").focus(); return; }
   if (r.paso === "lista" && CONFIG.base) {   // se revisa otra vez por si alguien lo escogió hace un momento
-    espero = true; const b = forma.querySelector(".pie .boton"); b.textContent = "Cerrando la maleta…"; await consulta(); espero = false;
+    espero = true; const b = forma().querySelector(".pie .boton"); b.textContent = "Cerrando la maleta…"; await consulta(); espero = false;
     const q = r.lista.filter(ocupado); if (q.length) { sinCupo(q); return; }
   }
   const o = orden(), n = o.indexOf(r.paso);
-  if (o[n + 1] === "regalo") consulta();
   if (n < o.length - 1) r.paso = o[n + 1]; else { r.paso = "hecho"; r.listo = true; }
-  dibuja(); if (r.paso === "hecho") { registra(); if (CONFIG.whatsapp) forma.querySelector("[data-wa]").click(); } programa();
+  dibuja(); if (r.paso === "hecho") { registra(); if (CONFIG.whatsapp) forma().querySelector("[data-wa]").click(); } else if (["lista", "regalo", "mensaje"].includes(r.paso)) consulta();
+  if (paradaDe(o[n]) === SUBE && paradaDe(r.paso) === CONFIRMA) r.va ? ir(LUGAR, 2500) : ir(CONFIRMA, 2500); else programa();   // con el regalo listo: cómo llegar y después confirmar
 }
 function llegada() {
   $("llegada").innerHTML = `<h2>${r.listo && !r.va ? "¡Gracias por pasar!" : "¡Te esperamos!"}</h2>` +
     (r.listo ? pase() : `<p>Solo falta que nos cuentes si vienes.</p><button type="button" class="boton">Confirmar asistencia</button>`) + `<p class="firma">${esc(CONFIG.papas)}</p>`;
 }
-$("llegada").onclick = e => { if (e.target.closest("button")) ir(CONFIRMA); };
+$("llegada").onclick = e => { if (e.target.closest("button")) ir(paradaDe(r.paso)); };
 dibuja();
 
 consulta();
@@ -258,9 +275,9 @@ const despide = () => { saliendo = true; dentro = false; audio.pause(); location
 addEventListener("popstate", () => { armada = false; if (saliendo) return; if (pendiente()) { trampa(); pregunta(); } else if (dentro) history.back(); });
 addEventListener("beforeunload", e => { if (pendiente()) { e.preventDefault(); e.returnValue = ""; } });   // cerrar pestaña: aviso del navegador
 document.documentElement.addEventListener("mouseleave", e => { if (e.clientY <= 0 && llego && pendiente() && !pregunta.vista) { pregunta.vista = true; pregunta(); } });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(turno); pregunta.sonaba = !audio.paused; audio.pause(); } else { if (pregunta.sonaba) audio.play().catch(() => {}); if (llego && pendiente() && actual !== CONFIRMA) pregunta(); programa(); } });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { clearTimeout(turno); pregunta.sonaba = !audio.paused; audio.pause(); } else { if (pregunta.sonaba) audio.play().catch(() => {}); if (llego && pendiente() && ![SUBE, LUGAR, CONFIRMA].includes(actual)) pregunta(); programa(); } });
 alto.addEventListener("close", () => programa());
 $("b-salir").onclick = () => pendiente() ? pregunta() : despide();
-$("alto-si").onclick = () => { alto.close(); ir(CONFIRMA); };
+$("alto-si").onclick = () => { alto.close(); ir(paradaDe(r.paso)); };
 $("alto-no").onclick = () => { alto.close(); despide(); };
 }
