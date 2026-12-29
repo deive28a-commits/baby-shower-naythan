@@ -91,10 +91,10 @@ const Paisaje = (() => {
 
   /* ---- viaje: carretera ondulada vista de lado ---- */
   const forma = (w, h, piso) => {
-    const base = h - piso * .4, A = piso * .17, y = X => base + A * (Math.sin(X / 205) * .66 + Math.sin(X / 470 + 1.2) * .34);
+    const base = h - piso * .4 - 26, A = piso * .13, y = X => base + A * (Math.sin(X / 205) * .66 + Math.sin(X / 470 + 1.2) * .34);
     return { y, g: X => piso * mez(.2, .32, lim((y(X) - base + A) / (2 * A))) };
   };
-  function viaje(c, x, p, piso) {
+  function viaje(c, x, p, piso, fin) {   // fin: dónde queda la última parada
     const [g, w, h] = lienzo(c), hora = lim(p / 1.7) + lim((p - 1.8) / 1.1), C = paleta(hora), noche = lim(hora - 1), hor = h - piso * .92, v = forma(w, h, piso);
     cielo(g, w, h, hor, hora, C, x);
     sierra(g, w, hor + 26, piso * .8, 170, x * .12, 3, C.monte1, C.nieve); sierra(g, w, hor + 34, piso * .5, 120, x * .2, 90, C.monte2);
@@ -105,7 +105,7 @@ const Paisaje = (() => {
     for (let i = Math.floor(o2 / 96) - 1; i * 96 - o2 < w + 90; i++) { const X = i * 96 + azar(i + 13) * 60; if (azar(i + 23) > .3) arbol(g, X - o2, l2(X) + 8, piso * mez(.28, .44, azar(i + 2)), azar(i + 40) > .55, C); }
     // pasto junto a la vía
     g.fillStyle = grad(g, h - piso * .62, h, C.pasto1, C.pasto2); g.beginPath(); g.moveTo(0, h); for (let s = 0; s <= w + 8; s += 8) g.lineTo(s, v.y(s + x) - v.g(s + x) * .5 - piso * .07); g.lineTo(w + 8, h); g.fill();
-    const llega = 5 * w + w * .5 + Math.min(w * .26, 330); casa(g, llega - x, v.y(llega) - v.g(llega) * .5 - 2, piso * .52, noche);
+    const llega = fin + w * .5 + Math.min(w * .26, 330); casa(g, llega - x, v.y(llega) - v.g(llega) * .5 - 2, piso * .52, noche);
     for (let i = Math.floor(x / 430) - 1; i * 430 - x < w + 120; i++) { const X = i * 430 + 120; if (Math.abs(X - llega) > piso * .6) farol(g, X - x, v.y(X) - v.g(X) * .5 - 3, piso * .5, noche); }
     const cinta = (k, col) => { g.fillStyle = col; g.beginPath(); for (let s = -8; s <= w + 8; s += 8) g.lineTo(s, v.y(s + x) - v.g(s + x) * k); for (let s = w + 8; s >= -8; s -= 8) g.lineTo(s, v.y(s + x) + v.g(s + x) * k); g.fill(); };
     cinta(.58, C.berma); cinta(.5, grad(g, h - piso * .75, h, C.asf1, C.asf2));

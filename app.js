@@ -37,13 +37,15 @@ parteTexto($("mensaje"));
 
 /* ================= VIAJE HORIZONTAL ================= */
 const viaje = $("viaje"), paradas = [...document.querySelectorAll(".parada")], CONFIRMA = 4;
+const tramo = () => paradas[1].getBoundingClientRect().left - paradas[0].getBoundingClientRect().left || 1;   // de una pantalla a la siguiente (incluye carretera libre)
+const camino = () => Math.max(1500, viaje.clientWidth * 1.5);              // cuánto paisaje pasa en ese trayecto
 let avance = 0;   // cuánto adelantó el carro mientras responden: cada respuesta lo acerca a la fiesta
 let actual = 0, dentro = false, pide = 0, para;
 $("ruta").innerHTML = paradas.map((p, i) => `<button type="button" data-i="${i}" aria-label="${p.getAttribute("aria-label")}"></button>`).join("");
 const pinta = () => {
   pide = 0;
-  const w = viaje.clientWidth, p = viaje.scrollLeft / w || 0, x = viaje.scrollLeft + avance * w * Math.max(0, 1 - Math.abs(p - CONFIRMA)), piso = parseFloat(getComputedStyle(paradas[0]).paddingBottom) - 4, carro = $("carrito");
-  const via = Paisaje.viaje($("paisaje"), x, p, piso), largo = carro.offsetWidth, X = x + w / 2, eje = largo * .29;
+  const w = viaje.clientWidth, p = viaje.scrollLeft / tramo(), D = camino(), x = p * D + avance * (D - w * .25) * Math.max(0, 1 - Math.abs(p - CONFIRMA)), piso = parseFloat(getComputedStyle(paradas[0]).paddingBottom) - 4, carro = $("carrito");
+  const via = Paisaje.viaje($("paisaje"), x, p, piso, D * (paradas.length - 1)), largo = carro.offsetWidth, X = x + w / 2, eje = largo * .29;
   const pie = q => via.y(q) + via.g(q) * .14, a = pie(X - eje), b = pie(X + eje);
   carro.style.transform = `translate(${w / 2 - largo / 2}px,${(a + b) / 2 - carro.offsetHeight * .975}px) rotate(${Math.atan2(b - a, eje * 2)}rad)`;
   carro.style.setProperty("--giro", x / (largo * .0588) + "rad"); carro.style.setProperty("--luz", limita((p - 1.7) / 1.2));
@@ -61,11 +63,11 @@ let turno, rodando = 0, tocando = false, llego = false, avisado = false;
 const frena = () => { cancelAnimationFrame(rodando); rodando = 0; viaje.style.scrollSnapType = ""; };
 const ir = (i, ms = 1100) => {
   i = Math.max(0, Math.min(paradas.length - 1, i)); clearTimeout(turno); frena();
-  if (quieto) { viaje.scrollTo({ left: i * viaje.clientWidth, behavior: "instant" }); return; }
-  const de = viaje.scrollLeft / viaje.clientWidth; let t0; viaje.style.scrollSnapType = "none";
+  if (quieto) { viaje.scrollTo({ left: i * tramo(), behavior: "instant" }); return; }
+  const de = viaje.scrollLeft / tramo(); let t0; viaje.style.scrollSnapType = "none";
   const cuadro = t => {
     t0 ??= t; const k = Math.min(1, (t - t0) / ms), s = k * k * k * (k * (k * 6 - 15) + 10);
-    viaje.scrollTo({ left: (de + (i - de) * s) * viaje.clientWidth, behavior: "instant" });
+    viaje.scrollTo({ left: (de + (i - de) * s) * tramo(), behavior: "instant" });
     if (k < 1) rodando = requestAnimationFrame(cuadro); else { frena(); programa(); }
   };
   rodando = requestAnimationFrame(cuadro);
@@ -78,12 +80,12 @@ const programa = () => {
     if (!r.listo) { if (!avisado) turno = setTimeout(() => { avisado = true; pregunta(); }, 20000); return; }   // aviso final si no responde
     if (CONFIG.whatsapp && !r.enviado) return;
   }
-  turno = setTimeout(() => ir(actual + 1, 4200), paradas[actual].dataset.pausa * 1000);
+  turno = setTimeout(() => ir(actual + 1, 2500), paradas[actual].dataset.pausa * 1000);
 };
 for (const ev of ["pointerdown", "touchstart", "wheel"]) viaje.addEventListener(ev, () => { tocando = ev !== "wheel"; if (rodando) frena(); clearTimeout(turno); }, { passive: true });
 for (const ev of ["pointerup", "touchend", "touchcancel", "wheel", "keyup"]) addEventListener(ev, () => { if (ev !== "keyup") tocando = false; programa(); }, { passive: true });
 viaje.addEventListener("scroll", () => pide ||= requestAnimationFrame(pinta), { passive: true });
-let ancho = 0, altoV = 0; const mide = new ResizeObserver(() => { if (viaje.clientWidth !== ancho || viaje.clientHeight !== altoV) { altoV = viaje.clientHeight; ancho = viaje.clientWidth; viaje.scrollTo({ left: actual * ancho, behavior: "instant" }); pinta(); } }); mide.observe(viaje);
+let ancho = 0, altoV = 0; const mide = new ResizeObserver(() => { if (viaje.clientWidth !== ancho || viaje.clientHeight !== altoV) { altoV = viaje.clientHeight; ancho = viaje.clientWidth; viaje.scrollTo({ left: actual * tramo(), behavior: "instant" }); pinta(); } }); mide.observe(viaje);
 $("ruta").onclick = e => { const b = e.target.closest("button"); if (b) ir(+b.dataset.i); };
 addEventListener("keydown", e => { if (!dentro || $("alto").open || /INPUT|TEXTAREA/.test(e.target.tagName)) return; if (e.key === "ArrowRight") { e.preventDefault(); ir(actual + 1); } if (e.key === "ArrowLeft") { e.preventDefault(); ir(actual - 1); } });
 let rueda1 = 0; viaje.addEventListener("wheel", e => {
@@ -93,11 +95,24 @@ let rueda1 = 0; viaje.addEventListener("wheel", e => {
 }, { passive: true });
 
 /* ================= MÚSICA ================= */
-const audio = $("audio"), suena = v => $("b-musica").setAttribute("aria-pressed", v);
-if (CONFIG.musica) audio.src = CONFIG.musica; else $("b-musica").style.visibility = "hidden";
-audio.onerror = () => $("b-musica").style.visibility = "hidden";
-audio.volume = .6; audio.onplay = () => suena(true); audio.onpause = () => suena(false);
-$("b-musica").onclick = () => audio.paused ? audio.play().catch(() => nota("No se pudo reproducir la música")) : audio.pause();
+const audio = $("audio"), radio = $("radio");
+let volumen = .6, callada = false, amplificador;   // callada: la persona la pausó a propósito
+const ponVolumen = v => {
+  volumen = Math.round(limita(v) * 10) / 10; audio.volume = volumen;
+  if (Math.abs(audio.volume - volumen) > .05 || amplificador) {   // el iPhone no deja cambiar audio.volume: se usa un amplificador
+    if (!amplificador) { const c = new (window.AudioContext || webkitAudioContext)(); amplificador = c.createGain(); c.createMediaElementSource(audio).connect(amplificador).connect(c.destination); }
+    amplificador.context.resume(); amplificador.gain.value = volumen;
+  }
+  $("r-nivel").innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < volumen * 10 ? "si" : ""}"></i>`).join("");
+  $("r-menos").setAttribute("aria-label", `Bajar el volumen, va en ${volumen * 10} de 10`); $("r-mas").setAttribute("aria-label", `Subir el volumen, va en ${volumen * 10} de 10`);
+};
+const toca = () => { if (CONFIG.musica) audio.play().catch(() => {}); };
+if (CONFIG.musica) audio.src = CONFIG.musica; else radio.hidden = true;
+audio.onerror = () => radio.hidden = true;
+audio.onplay = audio.onpause = () => { radio.classList.toggle("suena", !audio.paused); $("r-play").setAttribute("aria-label", audio.paused ? "Reproducir la música" : "Pausar la música"); };
+audio.volume = volumen; $("r-nivel").innerHTML = Array.from({ length: 10 }, (_, i) => `<i class="${i < 6 ? "si" : ""}"></i>`).join("");
+$("r-play").onclick = () => { callada = !audio.paused; callada ? audio.pause() : toca(); };
+$("r-menos").onclick = () => ponVolumen(volumen - .1); $("r-mas").onclick = () => ponVolumen(volumen + .1);
 
 /* ================= ENTRADA AL CARRO ================= */
 const entrada = $("entrada"), fase = v => entrada.dataset.fase = v;
@@ -122,7 +137,7 @@ const conducir = () => new Promise(fin => {
 });
 $("arrancar").onclick = async () => {
   if (entrada.dataset.fase !== "adentro") return;
-  fase("marcha"); $("hud").textContent = "Vamos a conocer a Naythan"; if (CONFIG.musica) audio.play().catch(() => {}); pinta();
+  fase("marcha"); $("hud").textContent = "Vamos a conocer a Naythan"; if (!callada) toca(); pinta();
   await (quieto ? espera(300) : conducir());
   entrada.classList.add("fin"); entrada.inert = true; dentro = true;
   for (const id of ["viaje", "barra"]) $(id).inert = false;
@@ -137,6 +152,24 @@ const dib = {
   no: `<svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="16" fill="#c58a4e"/><circle cx="12" cy="14" r="2" fill="#fff"/><circle cx="22" cy="14" r="2" fill="#fff"/><path d="M11 24q6-6 12 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
   lista: `<svg viewBox="0 0 34 34"><rect x="5" y="2" width="24" height="30" rx="4" fill="#2a6a9c"/><path d="M10 11h2m4 0h9M10 18h2m4 0h9M10 25h2m4 0h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
   detalle: `<svg viewBox="0 0 34 34"><rect x="3" y="13" width="28" height="19" rx="3" fill="#f2b632"/><path d="M17 13v19M3 20h28" stroke="#8a5a33" stroke-width="4"/><path d="M17 12C5-2-1 12 17 12 35 12 29-2 17 12z" fill="#8a5a33"/></svg>`
+};
+// La base de datos solo devuelve qué regalos ya no están disponibles, nunca quién los da.
+const limpio = t => t.replace(/\u00AD/g, ""), yo = Math.random().toString(36).slice(2) + Date.now().toString(36);
+let ocupados = new Set(), espero = false;
+const ocupado = n => ocupados.has(limpio(n));
+const consulta = async () => {
+  if (!CONFIG.base) return;
+  try { ocupados = new Set((await (await fetch(`${CONFIG.base}?id=${yo}`, { signal: AbortSignal.timeout(7000) })).json()).ocupados); } catch { return; }
+  if (r.paso === "lista" && !espero) { const quieta = forma.querySelector(".lista").scrollTop; guarda(); r.lista = r.lista.filter(n => !ocupado(n)); dibuja(); forma.querySelector(".lista").scrollTop = quieta; }
+};
+const sinCupo = quitados => { r.lista = r.lista.filter(n => !quitados.includes(n)); r.listo = r.enviado = false; r.paso = "lista"; dibuja(); forma.querySelector(".error").textContent = `${limpio(quitados.join(", "))}: ya no está disponible. Escoge otro regalo.`; };
+const registra = async (intento = 0) => {
+  if (!CONFIG.base) return;
+  const datos = { id: yo, nombre: r.nombre, va: r.va, adultos: r.va ? r.adultos : 0, ninos: r.va ? r.ninos : 0, tipo: r.tipo, regalos: r.tipo === "lista" ? r.lista.map(limpio) : [], detalle: r.tipo === "detalle" ? r.detalle : "", nota: r.mensaje };
+  try {
+    const d = await (await fetch(CONFIG.base, { method: "POST", body: JSON.stringify(datos), keepalive: true })).json();
+    if (d.ocupados?.length) { d.ocupados.forEach(n => ocupados.add(n)); const q = r.lista.filter(ocupado); if (q.length && r.paso === "hecho") { sinCupo(q); trampa(); if (actual !== CONFIRMA) ir(CONFIRMA); } }
+  } catch { if (intento < 3) setTimeout(() => registra(intento + 1), 3000 * (intento + 1)); }
 };
 const letrero = (campo, v, d, lado, t, sub = "") => `<button type="button" class="letrero ${lado}" data-${campo}="${v}" aria-pressed="${String(r[campo]) === v}">${dib[d]}<span>${t}${sub && `<small>${sub}</small>`}</span></button>`;
 const persona = c => `<svg class="${c}" viewBox="0 0 30 44"><circle cx="15" cy="12" r="10"/><path d="M1 44V37Q1 25 15 25T29 37V44Z"/></svg>`;
@@ -153,7 +186,7 @@ const vistas = {
   nombre: () => `<h2 tabindex="-1">¿Te subes a este viaje?</h2>${CONFIG.fechaLimite ? `<p>Confirma antes del ${esc(CONFIG.fechaLimite)}</p>` : ""}<label class="placa" for="c-nombre"><input type="text" id="c-nombre" aria-label="Tu nombre" placeholder="Tu nombre" autocomplete="name" maxlength="80" value="${esc(r.nombre)}"><small>MEDELLÍN</small></label>${error}<div class="poste">${letrero("va", "true", "si", "", "Sí, me subo")}${letrero("va", "false", "no", "izq", "Esta vez no puedo ir")}</div>`,
   personas: () => `<h2 tabindex="-1">¿Cuántos pasajeros van?</h2><p>Cuéntate a ti también.</p><div class="asientos" aria-hidden="true">${asientos()}</div>${[["adultos", "Adultos"], ["ninos", "Niños"]].map(([k, t]) => `<div class="contador">${t}<span><button type="button" data-mas="${k}" data-n="-1" aria-label="Quitar ${t.toLowerCase()}">−</button><output>${r[k]}</output><button type="button" data-mas="${k}" data-n="1" aria-label="Agregar ${t.toLowerCase()}">+</button></span></div>`).join("")}${pie()}`,
   regalo: () => `<h2 tabindex="-1">${r.va ? "¿Qué llevas en la maleta?" : "¿Quieres enviarle algo a Naythan?"}</h2><div class="poste">${letrero("tipo", "lista", "lista", "", "Un regalo de la lista", "Escoges de lo que nos hace falta")}${letrero("tipo", "detalle", "detalle", "izq", "Un detalle personal", "Nos cuentas cuál es")}${r.va ? "" : letrero("tipo", "no", "no", "", "Por ahora no")}</div><div class="pie">${atras()}</div>`,
-  lista: () => `<h2 tabindex="-1">Empaca tu regalo</h2><p>Toca una o varias etiquetas. ${CONFIG.listaEsEjemplo ? `<em class="ej">lista de ejemplo</em>` : ""}</p><div class="lista">${CONFIG.regalos.map((g, i) => g.tomado ? `<label class="no"><input type="checkbox" disabled><span>${esc(g.nombre)}<small>Ya lo llevan</small></span></label>` : `<label><input type="checkbox" id="g${i}" value="${esc(g.nombre)}" ${r.lista.includes(g.nombre) ? "checked" : ""}><span>${esc(g.nombre)}</span></label>`).join("")}</div>${pie(maleta(r.lista.length))}`,
+  lista: () => `<h2 tabindex="-1">Empaca tu regalo</h2><p>Toca una o varias etiquetas. ${CONFIG.listaEsEjemplo ? `<em class="ej">lista de ejemplo</em>` : ""}</p><div class="lista">${CONFIG.regalos.map((g, i) => g.tomado || ocupado(g.nombre) ? `<label class="no"><input type="checkbox" disabled><span>${esc(g.nombre)}<small>No disponible</small></span></label>` : `<label><input type="checkbox" id="g${i}" value="${esc(g.nombre)}" ${r.lista.includes(g.nombre) ? "checked" : ""}><span>${esc(g.nombre)}</span></label>`).join("")}</div>${pie(maleta(r.lista.length))}`,
   detalle: () => `<h2 tabindex="-1">Empaca tu detalle</h2><label class="campo" for="c-detalle">¿Qué te gustaría llevar?<input type="text" id="c-detalle" maxlength="140" placeholder="Ej.: un cuento para dormir" value="${esc(r.detalle)}"></label>${pie(maleta(0))}`,
   mensaje: () => `<h2 tabindex="-1">Revisa tu ruta</h2><div class="recorrido">${resumen()}</div><label class="campo" for="c-mensaje">Una nota para Naythan (opcional)<textarea id="c-mensaje" maxlength="300">${esc(r.mensaje)}</textarea></label>${pie(CONFIG.whatsapp ? "Confirmar por WhatsApp" : "Confirmar")}`,
   hecho: () => `<h2 tabindex="-1">${CONFIG.whatsapp ? "¡Ya casi está!" : r.va ? "¡Listo, tienes puesto!" : "Gracias por avisarnos"}</h2>${CONFIG.whatsapp ? "<p>Solo falta tocar <b>Enviar</b> en el chat de WhatsApp.</p>" : ""}${pase()}${CONFIG.whatsapp ? `<a class="boton claro" data-wa target="_blank" rel="noopener" href="${esc(enlaceWa())}">Abrir WhatsApp otra vez</a>` : `<p><em class="ej">Muestra: esta respuesta todavía no se envía</em></p>`}<button type="button" class="enlace" data-cambiar>Cambiar mi respuesta</button>`
@@ -171,7 +204,7 @@ const dibuja = () => {
   const o = orden(), n = r.paso === "hecho" ? o.length : o.indexOf(r.paso), nueva = vista !== r.paso;
   forma.innerHTML = `<div class="pasos" aria-hidden="true">${o.map((_, i) => `<i class="${i <= n ? "si" : ""}"></i>`).join("")}</div>` + vistas[r.paso]();
   forma.classList.remove("entra");
-  if (nueva) { forma.offsetWidth; forma.classList.add("entra"); if (vista) { forma.querySelector("h2").focus({ preventScroll: true }); rueda(.75 * n / o.length); } vista = r.paso; }
+  if (nueva) { forma.offsetWidth; forma.classList.add("entra"); if (vista) { forma.querySelector("h2").focus({ preventScroll: true }); rueda(n / o.length); } vista = r.paso; }
   letraPlaca(); llegada();
 };
 const guarda = () => {
@@ -194,11 +227,17 @@ forma.onclick = e => {
 forma.oninput = letraPlaca;
 forma.onchange = () => { if (r.paso === "lista") forma.querySelector(".pie .boton").textContent = maleta(forma.querySelectorAll(".lista input:checked").length); };
 forma.onsubmit = e => { e.preventDefault(); avanza(); };
-function avanza() {
+async function avanza() {
+  if (espero) return;
   guarda(); const mal = falla(); if (mal) { forma.querySelector(".error").textContent = mal; if (r.paso === "nombre" && !r.nombre) $("c-nombre").focus(); return; }
+  if (r.paso === "lista" && CONFIG.base) {   // se revisa otra vez por si alguien lo escogió hace un momento
+    espero = true; const b = forma.querySelector(".pie .boton"); b.textContent = "Cerrando la maleta…"; await consulta(); espero = false;
+    const q = r.lista.filter(ocupado); if (q.length) { sinCupo(q); return; }
+  }
   const o = orden(), n = o.indexOf(r.paso);
+  if (o[n + 1] === "regalo") consulta();
   if (n < o.length - 1) r.paso = o[n + 1]; else { r.paso = "hecho"; r.listo = true; }
-  dibuja(); if (r.paso === "hecho" && CONFIG.whatsapp) forma.querySelector("[data-wa]").click(); programa();
+  dibuja(); if (r.paso === "hecho") { registra(); if (CONFIG.whatsapp) forma.querySelector("[data-wa]").click(); } programa();
 }
 function llegada() {
   $("llegada").innerHTML = `<h2>${r.listo && !r.va ? "¡Gracias por pasar!" : "¡Te esperamos!"}</h2>` +
@@ -206,6 +245,8 @@ function llegada() {
 }
 $("llegada").onclick = e => { if (e.target.closest("button")) ir(CONFIRMA); };
 dibuja();
+
+consulta();
 
 /* ================= NO SALIR SIN CONFIRMAR ================= */
 const alto = $("alto"), pendiente = () => dentro && !r.listo;

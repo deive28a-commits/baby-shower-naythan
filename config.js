@@ -14,15 +14,18 @@ const CONFIG = {
   horaEsEjemplo: false,
 
   lugar: "Aula múltiple del Colegio Icolven",
-  direccion: "Medellín",      // se puede agregar la dirección exacta
+  direccion: "Carrera 84 # 33AA-1, Medellín",
   indicaciones: "",   // ej: "Hay parqueadero" o el código de vestimenta
 
-  mapa: "Colegio ICOLVEN, Medellín",   // lo que buscan Google Maps y Waze
+  mapa: "Colegio Adventista Icolven, Medellín",   // lo que buscan Google Maps y Waze
 
   whatsapp: "573155913446",       // número que recibe las confirmaciones, ej: "573001234567"
   fechaLimite: "",    // ej: "15 de enero"
 
   musica: "musica.mp3",   // "Pastel Party Vibes": guardar el archivo en esta carpeta con ese nombre. Si no está, no hay música
+
+  // Dirección de la base de datos de regalos (Google). Vacío = no se guarda ni se bloquea nada
+  base: "",
 
   // Lista de regalos. Para marcar uno que ya escogieron: { nombre: "Cobija", tomado: true }
   listaEsEjemplo: false,

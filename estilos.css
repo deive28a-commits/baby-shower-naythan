@@ -1,7 +1,7 @@
 @font-face{font-family:Quicksand;src:url(Quicksand.ttf);font-weight:300 700;font-display:swap}
 @font-face{font-family:Comfortaa;src:url(Comfortaa.ttf);font-weight:300 700;font-display:swap}
 :root{--azul:#2a6a9c;--tinta:#1d4566;--cafe:#5f3d22;--crema:#fffaf0;--miel:#f2b632;--celeste:#a9d5f0;
-  --piso:clamp(150px,29dvh,290px);--titulo:Grandstander,Comfortaa,sans-serif;color-scheme:light}
+  --alto:min(48dvh,103vw);--piso:clamp(150px,29dvh,290px);--titulo:Grandstander,Comfortaa,sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
 body{background:var(--celeste);color:var(--cafe);font:600 17px/1.5 Quicksand,system-ui,sans-serif}
@@ -25,7 +25,7 @@ button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 @keyframes aro{from{opacity:.4;transform:scale(1)}to{opacity:1;transform:scale(1.120)}}
 
 /* ---------- paradas ---------- */
-#viaje{position:fixed;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
+#viaje{position:fixed;inset:0;display:flex;gap:70vw;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none}
 #viaje::-webkit-scrollbar{display:none}
 .parada{flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-rows:minmax(0,1fr);place-items:center;padding:60px 18px calc(var(--piso) + 4px)}
 .inicio>div{text-align:center;height:100%;display:flex;flex-direction:column;align-items:center;max-width:620px}
@@ -127,7 +127,6 @@ dl{margin:0;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:6px 
 #barra{position:fixed;inset:6px 8px auto;display:flex;align-items:center;gap:4px;max-width:760px;margin:auto}
 #barra>button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--crema);color:var(--tinta);display:grid;place-items:center;box-shadow:0 3px 10px #0e274433}
 #barra svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round;stroke-linejoin:round}
-[aria-pressed=true] .tacha{display:none}
 #ruta{flex:1;display:flex;position:relative;max-width:330px;margin:auto}
 #ruta::before{content:"";position:absolute;inset:20px 8%;border-top:4px dotted var(--crema)}
 #ruta button{flex:1;height:44px;border:0;background:none;padding:0;position:relative;display:grid;place-items:center}
@@ -147,7 +146,7 @@ dl{margin:0;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:6px 
 #entrada:not([data-fase=afuera]) :is(.halo,.aro,.afuera .pista){animation:none;opacity:0}
 [data-fase=abierta] #carro{--luz:1}
 [data-fase=adentro] #puerta{transform:scale(9)}[data-fase=adentro] .afuera,[data-fase=marcha] .afuera{opacity:0;pointer-events:none}
-.cabina{--alto:min(48dvh,103vw);position:absolute;inset:0;background:linear-gradient(#2a3d4e,#0c1722 60%);opacity:0;pointer-events:none;transition:opacity .5s .8s}
+.cabina{position:absolute;inset:0;background:linear-gradient(#2a3d4e,#0c1722 60%);opacity:0;pointer-events:none;transition:opacity .5s .8s}
 [data-fase=adentro] .cabina,[data-fase=marcha] .cabina{opacity:1;pointer-events:auto}
 .vidrio{position:absolute;inset:20px 12px calc(var(--alto)*.86);border-radius:46px 46px 0 0/60px 60px 0 0;overflow:hidden;box-shadow:0 0 0 3px #5a7185,0 0 0 12px #16242f}
 .reflejo{position:absolute;inset:0;background:linear-gradient(115deg,#ffffff2e 0 12%,#fff0 12.200% 16%,#ffffff1f 16.200% 20%,#fff0 20.200%)}
@@ -161,7 +160,22 @@ dl{margin:0;text-align:left;display:grid;grid-template-columns:auto 1fr;gap:6px 
 #arrancar svg{width:36%;fill:none;stroke:currentColor;stroke-width:2.500;stroke-linecap:round}
 @keyframes brillo{from{box-shadow:0 0 0 0 #5cc8ff00}to{box-shadow:0 0 0 9px #5cc8ff70}}
 [data-fase=marcha] #arrancar{animation:none;box-shadow:0 0 0 4px #5cc8ff}
-#hud{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--alto) + 14px);background:#0c1722c9;border-radius:99px;padding:7px 18px;white-space:nowrap}
+#hud{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--alto) + 76px);background:#0c1722c9;border-radius:99px;padding:7px 18px;white-space:nowrap}
+
+/* ---------- radio del carro ---------- */
+#radio{position:fixed;left:50%;bottom:calc(var(--alto) + 6px);translate:-50% 0;display:flex;align-items:center;gap:5px;width:274px;height:58px;padding:0 7px;border-radius:14px;background:linear-gradient(#263a4b,#0b1620 45%);box-shadow:0 0 0 2px #8fa5b4,0 0 0 4px #0b1620,0 8px 18px #06121f80;color:#dcebf5;transition:bottom .9s cubic-bezier(.4,0,.2,1),opacity .5s}
+#entrada:is([data-fase=afuera],[data-fase=abierta])~#radio{opacity:0;visibility:hidden}#entrada[data-fase=adentro]~#radio{transition-delay:1s}
+#entrada.fin~#radio{bottom:max(9px,env(safe-area-inset-bottom));height:50px}
+#radio[hidden]{display:none}
+#radio button{flex:none;width:44px;height:44px;border:0;border-radius:50%;padding:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 28%,#50687b,#1a2a38 72%);box-shadow:inset 0 0 0 1.500px #7f98aa;color:#fff;font:700 25px/1 Quicksand,sans-serif}
+#radio button:active{transform:scale(.93)}#r-play svg{width:24px;fill:currentColor}
+#radio .i-pausa,#radio.suena .i-play{display:none}#radio.suena .i-pausa{display:block}#radio.suena #r-play{background:radial-gradient(circle at 50% 28%,#4aa3de,#1a5f96 72%);box-shadow:inset 0 0 0 1.500px #9fdcff}
+.pantalla{flex:1;height:40px;border-radius:7px;background:#06141f;box-shadow:inset 0 0 0 1px #2c5673,inset 0 0 12px #1a5f9680;padding:5px 8px;display:flex;flex-direction:column;justify-content:space-between;color:#7fd4ff;font-size:12.500px;line-height:1.1;font-weight:700}
+.pantalla>span:first-child{display:flex;justify-content:space-between;white-space:nowrap}
+.ondas{display:flex;align-items:flex-end;gap:2px;height:12px}.ondas b{width:3px;height:3px;background:#ffd668}
+.suena .ondas b{animation:onda .7s ease-in-out infinite alternate}.suena .ondas b:nth-child(2){animation-duration:.5s}.suena .ondas b:nth-child(3){animation-duration:.85s}.suena .ondas b:nth-child(4){animation-duration:.6s}
+@keyframes onda{to{height:12px}}
+.nivel{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}.nivel i{height:9px;border-radius:1px;background:#1c3a50}.nivel i.si{background:#5cc8ff}
 
 /* ---------- advertencia ---------- */
 dialog{border:0;border-radius:28px;background:var(--crema);color:var(--cafe);padding:0 26px 18px;width:min(92vw,400px);text-align:center;overflow:visible;margin-top:max(120px,24dvh);outline:2px dashed #cfa568;outline-offset:-10px}
